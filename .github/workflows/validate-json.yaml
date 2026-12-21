@@ -52,3 +52,34 @@ jobs:
           git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- '*.odm.json' \
             | NODE_PATH="$RUNNER_TEMP/odm/node_modules" \
               node .github/scripts/validate-odm.cjs "$RUNNER_TEMP/odm/schema.json"
+
+  # The housekeeping scripts only scan release folders touched by the PR.
+  # Non-blocking for now: existing data still has findings, and `finalize`
+  # also picks up *.odm.json files (different format) as disc JSONs.
+  summaries:
+    name: Disc summaries (housekeeping)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: cd housekeeping && bun install
+      - name: Check summaries
+        run: cd housekeeping && bun run summaries
+
+  finalize:
+    name: Disc JSON files (housekeeping)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: cd housekeeping && bun install
+      - name: Check disc JSON files
+        run: cd housekeeping && bun run finalize
