@@ -28,3 +28,27 @@ jobs:
 
           echo "Checked ${count} JSON file(s), ${failed} invalid."
           [ "$failed" -eq 0 ]
+
+  odm-schema:
+    name: ODM schema (*.odm.json)
+    runs-on: ubuntu-latest
+    env:
+      SCHEMA_URL: https://raw.githubusercontent.com/TheDiscDb/optical-disc-manifest/main/schemas/v1/optical-disc-manifest.schema.json
+      # Warn only for now; set to "true" to make schema violations fail the check
+      ODM_STRICT: "false"
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Install validator
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/odm" ajv ajv-formats
+          curl -fsSL "$SCHEMA_URL" -o "$RUNNER_TEMP/odm/schema.json"
+
+      - name: Validate added/changed ODM files
+        run: |
+          git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- '*.odm.json' \
+            | NODE_PATH="$RUNNER_TEMP/odm/node_modules" \
+              node .github/scripts/validate-odm.cjs "$RUNNER_TEMP/odm/schema.json"
