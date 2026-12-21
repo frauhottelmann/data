@@ -53,28 +53,25 @@ jobs:
             | NODE_PATH="$RUNNER_TEMP/odm/node_modules" \
               node .github/scripts/validate-odm.cjs "$RUNNER_TEMP/odm/schema.json"
 
-  # The housekeeping scripts only scan release folders touched by the PR.
-  # Non-blocking for now: existing data still has findings.
-  # `finalize` uses a copy of the script (.github/scripts/check-finalize.ts)
-  # that skips *.odm.json files.
+  # Copies of the housekeeping checks (.github/scripts) that only scan release
+  # folders touched by the PR, skip *.odm.json and do nothing for PRs that
+  # touch no release folder.
   summaries:
-    name: Disc summaries (housekeeping)
+    name: Disc summaries
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
       - name: Install bun
         uses: oven-sh/setup-bun@v2
-      - name: Install dependencies
-        run: cd housekeeping && bun install
       - name: Check summaries
-        run: cd housekeeping && bun run summaries
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun .github/scripts/check-summaries.ts
 
   finalize:
-    name: Disc JSON files (housekeeping)
+    name: Disc JSON files
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
